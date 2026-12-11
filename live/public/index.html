@@ -30,6 +30,35 @@
   .u svg { width:72px; height:72px; display:block; margin:0 auto; border-radius:50%; }
   .u .n { font-size:11px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .u .c { position:absolute; top:-4px; right:6px; background:var(--accent); font-size:11px; font-weight:700; border-radius:10px; padding:1px 6px; }
+  /* Animasi pelukis menggambar secara bertahap */
+  .canvas { position:relative; display:inline-block; }
+  .canvas svg > * { opacity:0; animation:paint 0.8s ease forwards; }
+  @keyframes paint {
+    from { opacity:0; transform:scale(0.6) rotate(-4deg); filter:blur(4px); }
+    to   { opacity:1; transform:none; filter:none; }
+  }
+  /* latest lebih besar dan lebih lambat agar kelihatan 'dilegikan' */
+  #latest .canvas svg > * { animation-duration:1.2s; }
+  .canvas svg > *:nth-child(1) { animation-delay:0.02s; }
+  .canvas svg > *:nth-child(2) { animation-delay:0.06s; }
+  .canvas svg > *:nth-child(3) { animation-delay:0.10s; }
+  .canvas svg > *:nth-child(4) { animation-delay:0.14s; }
+  .canvas svg > *:nth-child(5) { animation-delay:0.18s; }
+  .canvas svg > *:nth-child(6) { animation-delay:0.22s; }
+  .canvas svg > *:nth-child(7) { animation-delay:0.26s; }
+  .canvas svg > *:nth-child(8) { animation-delay:0.30s; }
+  .canvas svg > *:nth-child(9) { animation-delay:0.34s; }
+  .canvas svg > *:nth-child(10) { animation-delay:0.38s; }
+  .canvas svg > *:nth-child(11) { animation-delay:0.42s; }
+  .canvas svg > *:nth-child(12) { animation-delay:0.46s; }
+  .canvas svg > *:nth-child(13) { animation-delay:0.50s; }
+  .canvas svg > *:nth-child(14) { animation-delay:0.54s; }
+  .canvas svg > *:nth-child(15) { animation-delay:0.58s; }
+  .canvas svg > *:nth-child(16) { animation-delay:0.62s; }
+  .canvas svg > *:nth-child(17) { animation-delay:0.66s; }
+  .canvas svg > *:nth-child(18) { animation-delay:0.70s; }
+  .canvas svg > *:nth-child(19) { animation-delay:0.74s; }
+  .canvas svg > *:nth-child(20) { animation-delay:0.78s; }
 </style>
 </head>
 <body>
@@ -53,9 +82,28 @@ function el(tag, cls, text) {
   return e;
 }
 
+function applyPaint(svgEl) {
+  if (!svgEl) return;
+  const kids = Array.from(svgEl.children);
+  kids.forEach((k, i) => {
+    // delay bertahap + sedikit acak agar kelihatan seperti tangan manusia yang melukis
+    const delay = (i * 0.03) + (i % 3) * 0.04;
+    k.style.animationDelay = delay + 's';
+  });
+}
+
+function svgFromString(svgText) {
+  const tmp = el('div');
+  tmp.innerHTML = svgText;
+  return tmp.firstElementChild; // <svg>
+}
+
 function showLatest(m) {
   latest.replaceChildren();
-  const av = el('div', 'av'); av.innerHTML = m.svg;     // SVG dibuat server (aman: angka/base64)
+  const svgEl = svgFromString(m.svg);
+  if (svgEl) applyPaint(svgEl);
+  const av = el('div', 'av'); av.appendChild(svgEl);     // SVG dibuat server (aman: angka/base64)
+  av.classList.add('canvas');
   const box = el('div');
   box.append(el('div', 'nm', m.nickname), el('div', 'id', '@' + m.uniqueId), el('div', 'tx', m.comment));
   latest.append(av, box);
@@ -68,8 +116,10 @@ function addToWall(m) {
   else   { u = { count: 1 }; users.set(m.id, u); }
   const d = el('div', 'u');
   d.title = m.nickname + ': ' + m.comment;
-  const holder = el('div'); holder.innerHTML = m.svg;
-  d.append(holder.firstElementChild, el('div', 'n', m.nickname));
+  const svgEl = svgFromString(m.svg);
+  if (svgEl) applyPaint(svgEl);
+  const wrap = el('div', 'canvas'); wrap.appendChild(svgEl);
+  d.append(wrap, el('div', 'n', m.nickname));
   if (u.count > 1) d.append(el('div', 'c', 'x' + u.count));
   u.el = d;
   wall.prepend(d);
