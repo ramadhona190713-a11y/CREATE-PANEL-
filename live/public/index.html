@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pantau Live TikTok</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0d0f1a; --fg:#f2f4ff; --muted:#8a90b0; --accent:#ff2d6f; --card:#171a2b; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+  body.transparent { background:transparent; }   /* untuk OBS: buka dengan ?bg=transparent */
+  header { display:flex; align-items:center; gap:12px; padding:14px 22px; }
+  #dot { width:12px; height:12px; border-radius:50%; background:#777; }
+  #dot.live { background:#30d158; box-shadow:0 0 10px #30d158; }
+  #dot.connecting,#dot.waiting { background:#ffd60a; }
+  #title { font-weight:700; font-size:20px; }
+  #stat { color:var(--muted); font-size:14px; margin-left:auto; }
+  #latest { display:flex; align-items:center; gap:22px; margin:0 22px; padding:18px 22px; background:var(--card); border-radius:22px; min-height:150px; }
+  #latest .av { width:120px; height:120px; flex:none; }
+  #latest .av svg { width:100%; height:100%; display:block; }
+  #latest .nm { font-size:26px; font-weight:700; }
+  #latest .id { color:var(--muted); font-size:15px; margin-bottom:6px; }
+  #latest .tx { font-size:24px; line-height:1.3; word-break:break-word; }
+  #latest.pop { animation:pop .45s ease; }
+  @keyframes pop { 0%{transform:scale(.94);opacity:.4} 100%{transform:none;opacity:1} }
+  #wall { flex:1; overflow:hidden; padding:18px 22px; display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:14px; align-content:start; }
+  .u { position:relative; text-align:center; animation:in .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes in { from{transform:scale(0) rotate(-20deg)} to{transform:none} }
+  .u svg { width:72px; height:72px; display:block; margin:0 auto; border-radius:50%; }
+  .u .n { font-size:11px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .u .c { position:absolute; top:-4px; right:6px; background:var(--accent); font-size:11px; font-weight:700; border-radius:10px; padding:1px 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="dot"></div><div id="title">Live TikTok</div><div id="stat">menghubungkan…</div>
+</header>
+<section id="latest"><div class="tx" style="color:var(--muted)">Menunggu komentar pertama…</div></section>
+<main id="wall"></main>
+
+<script>
+const MAX = 150;
+const wall = document.getElementById('wall');
+const latest = document.getElementById('latest');
+const users = new Map(); // id -> {el, count}
+if (new URLSearchParams(location.search).get('bg') === 'transparent') document.body.classList.add('transparent');
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function showLatest(m) {
+  latest.replaceChildren();
+  const av = el('div', 'av'); av.innerHTML = m.svg;     // SVG dibuat server (aman: angka/base64)
+  const box = el('div');
+  box.append(el('div', 'nm', m.nickname), el('div', 'id', '@' + m.uniqueId), el('div', 'tx', m.comment));
+  latest.append(av, box);
+  latest.classList.remove('pop'); void latest.offsetWidth; latest.classList.add('pop');
+}
+
+function addToWall(m) {
+  let u = users.get(m.id);
+  if (u) { u.el.remove(); u.count++; }
+  else   { u = { count: 1 }; users.set(m.id, u); }
+  const d = el('div', 'u');
+  d.title = m.nickname + ': ' + m.comment;
+  const holder = el('div'); holder.innerHTML = m.svg;
+  d.append(holder.firstElementChild, el('div', 'n', m.nickname));
+  if (u.count > 1) d.append(el('div', 'c', 'x' + u.count));
+  u.el = d;
+  wall.prepend(d);
+  while (wall.children.length > MAX) {
+    const last = wall.lastElementChild; last.remove();
+    for (const [k, v] of users) if (v.el === last) users.delete(k);
+  }
+}
+
+function connect() {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === 'config') document.getElementById('title').textContent = 'Live @' + m.user;
+    if (m.type === 'status') {
+      document.getElementById('dot').className = m.state;
+      document.getElementById('stat').textContent = m.text;
+    }
+    if (m.type === 'comment') { showLatest(m); addToWall(m); }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+connect();
+</script>
+</body>
+</html>

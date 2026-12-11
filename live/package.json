@@ -1,0 +1,17 @@
+{
+  "name": "tiktok-pp-live",
+  "version": "1.0.0",
+  "description": "Tampilan live: foto profil pengomentar live TikTok digambar otomatis jadi SVG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "DEMO=1 node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sharp": "^0.33.5",
+    "tiktok-live-connector": "^1.2.3",
+    "ws": "^8.18.0"
+  }
+}
